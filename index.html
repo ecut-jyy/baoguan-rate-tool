@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>报关率统计工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">报</div>
+        <div>
+          <h1>报关率统计工具</h1>
+          <p>上传表格 → 填写各公司外销/报关/特报外销 → 自动生成结果表格</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost" id="btn-reset" hidden>重新上传</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice">
+      <span class="notice-icon">i</span>
+      <div>使用流程：① 上传原 Excel 表格 → ② 填写各公司<strong>外销、报关、特报外销</strong>（蓝色单元格）→ ③ 点击「生成结果表格」，下载与原表样式一致的结果文件。</div>
+    </div>
+
+    <section class="card upload-card" id="upload-card">
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">↑</div>
+        <div class="upload-title">点击或拖拽上传 Excel 表格</div>
+        <div class="upload-sub">支持 .xls / .xlsx</div>
+        <input type="file" id="file-input" accept=".xls,.xlsx" hidden>
+      </div>
+    </section>
+
+    <div id="app-main" hidden>
+      <div class="toolbar">
+        <div class="period-group">
+          <label>统计期间</label>
+          <input type="text" id="period" value="1月1日--1月10日" placeholder="例如：1月1日--1月10日">
+        </div>
+        <div class="period-group">
+          <label>来源文件</label>
+          <div class="file-name" id="file-name"></div>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <button class="btn btn-ghost" id="btn-reparse">重新解析</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="input" role="tab">① 填写数据</button>
+        <button class="tab" data-tab="result" role="tab">② 结果表格</button>
+      </nav>
+
+      <section class="tab-panel active" id="panel-input">
+        <div class="card">
+          <div class="card-head">
+            <h2>各公司数据填写</h2>
+            <span class="hint">蓝色单元格为手动填写项；灰色单元格来自上传表格，如需调整也可直接修改</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="input-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="sticky-col">公司</th>
+                  <th colspan="3" class="group-blue">手动填写</th>
+                  <th colspan="3" class="group-gray">来自上传表格：本周数据</th>
+                  <th colspan="6" class="group-gray">来自上传表格：累计 / 市场采购</th>
+                </tr>
+                <tr>
+                  <th class="blue-head">外销金额</th>
+                  <th class="blue-head">报关金额</th>
+                  <th class="blue-head">特报外销金额</th>
+                  <th class="gray-head">本周报关率</th>
+                  <th class="gray-head">外销（本月累计）</th>
+                  <th class="gray-head">报关（本月累计）</th>
+                  <th class="gray-head">累计外销</th>
+                  <th class="gray-head">累计报关</th>
+                  <th class="gray-head">市场采购报关金额</th>
+                  <th class="gray-head">市场采购真实报关金额</th>
+                  <th class="gray-head">月度市场采购报关金额</th>
+                  <th class="gray-head">月度市场采购真实报关金额</th>
+                </tr>
+              </thead>
+              <tbody id="input-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-result">
+        <div class="card">
+          <div class="card-head">
+            <h2>结果表格</h2>
+            <div class="export-actions">
+              <button class="btn btn-primary" id="btn-export-filled">生成结果表格</button>
+            </div>
+          </div>
+          <div class="result-title" id="result-title">报关率统计结果</div>
+          <div class="table-scroll">
+            <table class="data-table result-table" id="result-table">
+              <thead>
+                <tr>
+                  <th class="sticky-col">公司</th>
+                  <th>报关率</th>
+                  <th>本周报关率</th>
+                  <th>除特报后报关率</th>
+                  <th>特报部分开票率</th>
+                  <th>特报部分开票金额</th>
+                  <th>特报部分货值外销</th>
+                  <th>出货总货值</th>
+                  <th class="red-head">总报关率（累计出货报关率）</th>
+                  <th>市场采购报关金额</th>
+                  <th>报关金额（含市场采购）</th>
+                  <th>报关率（含市场采购）</th>
+                  <th>月度市场采购报关金额</th>
+                  <th>月度总报关金额</th>
+                  <th class="red-head">总报关率（含市场采购）（累计出货报关率）</th>
+                  <th>报关率（含真实市场模式）</th>
+                  <th class="red-head">总报关率（含真实市场模式）（累计出货报关率）</th>
+                </tr>
+              </thead>
+              <tbody id="result-body"></tbody>
+            </table>
+          </div>
+          <div class="legend">
+            <span><i class="swatch swatch-red"></i>红色列为累计总报关率</span>
+            <span><i class="swatch swatch-blue"></i>蓝色列为手动填写项</span>
+            <span>公式：报关率=报关÷外销；除特报后报关率=报关÷(外销−特报外销)；总报关率=累计报关÷累计外销</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">报关率统计工具</footer>
+
+  <div class="toast-backdrop" id="toast-backdrop" hidden>
+    <div class="toast-box">
+      <div class="toast-msg" id="toast-msg"></div>
+      <div class="toast-actions">
+        <button class="btn btn-ghost" id="toast-cancel" hidden>取消</button>
+        <button class="btn btn-primary" id="toast-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
